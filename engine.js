@@ -122,7 +122,7 @@ function simulate(g){
       const opt=sc.o[pk.c];
       let res=opt.fx(p,G,sc.vars)||'';
       if(typeof res==='string') res={t:res,k:''};
-      if(opt.b) p.bio.push({age:p.age,text:L(opt.b)});
+      if(opt.b && !p.bio.some(x=>x.age===p.age && x.text===L(opt.b))) p.bio.push({age:p.age,text:L(opt.b)});
       rv.players.push({c:pk.c, label:opt.t, title:sc.title, out:L(res.t), kind:res.k, ev:[], bal:balInfo});
     });
     G.cross.forEach(c=>{ const q=S[c.to]; if(!q) return; if(c.cash) q.cash+=c.cash; if(c.car) ad(q,{car:c.car}); if(c.soc) ad(q,{soc:c.soc}); if(c.biz && q.track==='biz') q.biz=clamp(q.biz*c.biz,0.2,40); if(c.findJob && q.track==='none'){ const t=q.prevTrack&&!IDLE_T.includes(q.prevTrack)?q.prevTrack:'office'; job(q,t,true); } rv.players[c.to].ev.push({y:slot.year,t:L(c.t),k:c.k}); });
@@ -165,7 +165,7 @@ function results(S){
 }
 const CATS=[
   {k:'score', n:["Прожил лучшую жизнь","Lived the best life"], s:["общий балл","overall score"], f:x=>Math.round(x.score)},
-  {k:'nw',    n:["Богатство","Wealth"], s:["состояние в 2025","net worth in 2025"], f:x=>fmtUSD(x.nw)},
+  {k:'nw',    n:["Богатство","Wealth"], s:["состояние в 2025","net worth in 2025"], f:x=>fmtShort(x.nw)},
   {k:'car',   n:["Карьера","Career"], s:["из 100","out of 100"], f:x=>Math.round(x.car)},
   {k:'hap',   n:["Счастье","Happiness"], s:["из 100","out of 100"], f:x=>Math.round(x.hap)},
   {k:'hea',   n:["Здоровье","Health"], s:["из 100","out of 100"], f:x=>Math.round(x.hea)},

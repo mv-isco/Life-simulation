@@ -251,6 +251,14 @@ span.react{cursor:default}
 .react[aria-pressed="true"]{border-color:var(--e-ink);box-shadow:inset 0 0 0 1px var(--e-ink)}
 .react:disabled{cursor:default;opacity:.6}
 .epi{font-size:14.5px;line-height:1.55;font-style:italic;color:var(--muted)}
+@media (max-width:560px){
+  table{font-size:13px}
+  th,td{padding:8px 4px}
+  thead th{white-space:normal;font-size:12.5px}
+  td.cat{min-width:84px;font-size:13px}
+  td.v{font-size:12px}
+  td.win::before{content:"★";margin-right:2px}
+}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:8px;font-weight:600;font-size:14px;z-index:30;max-width:calc(100% - 40px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
 </style>
 </head>
