@@ -22,7 +22,7 @@ const IDLE={k:'idle', cond:p=>['retired','rentier'].includes(p.track), title:["�
 ]};
 /* друг-предприниматель зовёт к себе на работу */
 const HIRE={k:'hire',
-  cond:(p,G)=>!['biz','retired','rentier','prison','student','army'].includes(p.track) && G.all.some(q=>q!==p && q.track==='biz' && q.biz>=1.5),
+  cond:(p,G)=>!G.iso && !['biz','retired','rentier','prison','student','army'].includes(p.track) && G.all.some(q=>q!==p && q.track==='biz' && q.biz>=1.5),
   prep:(p,G)=>{ let b=null; G.all.forEach(q=>{ if(q!==p && q.track==='biz' && q.biz>=1.5 && (!b||q.biz>b.biz)) b=q; }); return {bi:b.idx, bn:b.name}; },
   title:["Друг зовёт к себе","A friend offers you a job"],
   text:(p,G,v)=>T(`${v.bn} владеет компанией, и дела у неё идут отлично. Он зовёт тебя к себе на хорошую должность.`,`${v.bn} owns a company that is doing great, and he offers you a good position there.`),

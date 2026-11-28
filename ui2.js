@@ -44,14 +44,14 @@ function vHome(){
       <li>Каждый ход — новый год жизни, ситуация и 4 варианта. Все выбирают, потом смотрят, кто что выбрал и чем это кончилось, и ставят реакции.</li>
       <li>У любого решения есть плюсы и минусы, а часть последствий проявится только через годы. Можно скатиться в криминал и сесть в тюрьму.</li>
       <li>Кризисы, бумы и многие ситуации в каждой партии случайные: знание истории не поможет.</li>
-      <li>Иногда вы влияете друг на друга: общий бизнес, долги, конкурсы, работа у друга.</li>
+      <li>При создании партии выбираете мир. В общем мире ваши жизни пересекаются: общий бизнес, долги, конкурсы, работа у друга. Если у каждого свой мир, вы ни разу не встречаетесь в игре и сравниваете только итоги.</li>
       <li>Раз в десять лет можно заново распределить время и получить +1 очко таланта.</li>
       <li>Точные цифры скрыты до конца. В финале будет видно, кто богаче, счастливее и здоровее, кем стали ваши дети и кто прожил лучшую жизнь.</li>`,
       `<li>Everyone creates a character: a name, a hometown, 15 talent points and how you split your time between career, family, health, friends and hobbies. Everyone also draws a random fate card.</li>
       <li>Each turn is a new year of life with a situation and 4 choices. Everyone picks, then you see what everyone chose, how it turned out, and react.</li>
       <li>Every choice has upsides and downsides, and some consequences show up years later. You can even slide into crime and end up in prison.</li>
       <li>Crises, booms and many situations are random in every game: knowing history will not help.</li>
-      <li>Sometimes your lives collide: a joint business, loans, contests, working for a friend.</li>
+      <li>When you set up a game, you pick a world. In a shared world your lives cross paths: a joint business, loans, contests, working for a friend. In separate worlds you never meet in the game and only compare the results.</li>
       <li>Once a decade you can rebalance your time and gain +1 talent point.</li>
       <li>Exact numbers stay hidden until the end. In the finale you see who is richest, happiest and healthiest, what became of your kids, and who lived the best life.</li>`)}
     </ol>
@@ -73,6 +73,14 @@ function onlineBlock(lastOnline){
     ${list.length?`<div><p class="label" style="margin-bottom:4px">${T('Последние игры','Recent games')}</p><div class="lobby-list">${rows}</div></div>`:(ON.listSlow?`<p class="note">${T('Список игр пока не загрузился. Можно войти по коду.','The game list has not loaded yet. You can join with a code.')}</p>`:ON.listLoaded?`<p class="note">${T('Пока нет ни одной онлайн-игры.','No online games yet.')}</p>`:`<p class="note">${T('Загружаем список игр…','Loading games…')}</p>`)}`;
 }
 
+function isoPicker(cur,act){
+  const opts=[
+    [false,T('Общий мир','Shared world'),T('Ваши жизни пересекаются: общий бизнес, долги, конкурсы, работа у друга.','Your lives cross paths: a joint business, loans, contests, working for a friend.')],
+    [true,T('У каждого свой мир','Separate worlds'),T('Никаких пересечений: каждый живёт свою жизнь, сравниваете только итоги.','No crossovers: everyone lives their own life and you only compare the results.')],
+  ];
+  return `<div class="seg">${opts.map(([v,n,d])=>`<button class="segb" data-a="${act}" data-v="${v?1:0}" aria-pressed="${!!cur===v}"><b>${n}</b><span>${d}</span></button>`).join('')}</div>`;
+}
+const isoLabel=iso=>iso?T('У каждого свой мир','Separate worlds'):T('Общий мир','Shared world');
 function modePicker(cur,act){ return `<div class="seg">${Object.entries(MODES).map(([k,m])=>`<button class="segb" data-a="${act}" data-v="${k}" aria-pressed="${cur===k}"><b>${L(m.n)}</b><span>${L(m.d)}</span></button>`).join('')}</div>`; }
 function vLocalSetup(){
   return `${topbar()}${stripes()}
@@ -80,6 +88,7 @@ function vLocalSetup(){
     <h2 class="h2">${T('Новая партия','New game')}</h2>
     <div class="field"><span class="label">${T('Сколько игроков','Number of players')}</span><div class="numrow">${[1,2,3,4,5,6,7,8].map(n=>`<button class="numb" data-a="set-count" data-v="${n}" aria-pressed="${UI.setup.count===n}">${n}</button>`).join('')}</div></div>
     <div class="field"><span class="label">${T('Длина партии','Game length')}</span>${modePicker(UI.setup.mode,'set-mode')}</div>
+    ${UI.setup.count>1?`<div class="field"><span class="label">${T('Встречаетесь ли вы в игре','Do your lives cross?')}</span>${isoPicker(UI.setup.iso,'set-iso')}</div>`:''}
     <button class="btn wide" data-a="local-start">${T('Создать персонажей','Create characters')}</button>
   </section>`;
 }
@@ -88,6 +97,7 @@ function vOnlineNew(){
   <section class="block">
     <h2 class="h2">${T('Онлайн-игра','Online game')}</h2>
     <div class="field"><span class="label">${T('Длина партии','Game length')}</span>${modePicker(UI.newMode,'set-newmode')}</div>
+    <div class="field"><span class="label">${T('Встречаетесь ли вы в игре','Do your lives cross?')}</span>${isoPicker(UI.newIso,'set-newiso')}</div>
     <button class="btn wide" data-a="online-create" ${UI.busy?'disabled':''}>${UI.busy?T('Создаём…','Creating…'):T('Создать игру и получить код','Create the game and get a code')}</button>
   </section>`;
 }
@@ -137,6 +147,8 @@ function vLobby(){
   <section class="block">
     <span class="label">${T('Длина партии','Game length')}</span>
     ${isHost?modePicker(g.mode,'lobby-mode'):`<p><b>${esc(L(M.n))}</b> · ${esc(L(M.d))}</p>`}
+    <span class="label">${T('Встречаетесь ли вы в игре','Do your lives cross?')}</span>
+    ${isHost?isoPicker(g.isolated,'lobby-iso'):`<p><b>${esc(isoLabel(g.isolated))}</b></p>`}
   </section>
   <section class="block">
     <span class="label">${T('Игроки','Players')} · ${pls.length} ${T('из','of')} ${MAX_PLAYERS}</span>
@@ -361,18 +373,21 @@ document.addEventListener('click',e=>{
   switch(a){
     case 'lang': setLang(EN()?'ru':'en'); break;
     case 'home': if(UI.ctx==='online') leaveOnline(); UI.screen='home'; UI.ctx='local'; UI.draft=null; UI.passOk=null; render(); break;
-    case 'local-new': UI.setup={mode:UI.setup.mode||'M',count:UI.setup.count||3}; UI.screen='local-setup'; UI.ctx='local'; render(); break;
+    case 'local-new': UI.setup={mode:UI.setup.mode||'M',count:UI.setup.count||3,iso:!!UI.setup.iso}; UI.screen='local-setup'; UI.ctx='local'; render(); break;
+    case 'set-iso': UI.setup.iso=v==='1'; render(); break;
+    case 'set-newiso': UI.newIso=v==='1'; render(); break;
+    case 'lobby-iso': ON.db.doc('games/'+ON.code).update({isolated:v==='1'}).catch(err=>toast(writeErr(err))); break;
     case 'local-continue': UI.ctx='local'; UI.screen='play'; render(); break;
     case 'set-count': UI.setup.count=+v; render(); break;
     case 'set-mode': UI.setup.mode=v; render(); break;
-    case 'local-start': LOCAL={seed:(Math.random()*4294967296)>>>0, mode:UI.setup.mode, order:[], players:{}, seen:0, status:'setup', startedAt:Date.now()}; saveLocal(); UI.createIdx=0; startCreate('local'); break;
+    case 'local-start': LOCAL={seed:(Math.random()*4294967296)>>>0, mode:UI.setup.mode, isolated:UI.setup.count>1&&!!UI.setup.iso, order:[], players:{}, seen:0, status:'setup', startedAt:Date.now()}; saveLocal(); UI.createIdx=0; startCreate('local'); break;
     case 'set-city': UI.create.city=v; render(); break;
     case 'tal': if(step(UI.create.tal,el.dataset.k,+el.dataset.d,TAL_TOTAL,TAL_MAX)) render(); break;
     case 'bal': if(step(UI.create.bal,el.dataset.k,+el.dataset.d,BAL_TOTAL,BAL_MAX)) render(); break;
     case 'save-char': saveChar(); break;
-    case 'online-new': UI.screen='online-new'; UI.newMode='M'; render(); break;
+    case 'online-new': UI.screen='online-new'; UI.newMode='M'; UI.newIso=false; render(); break;
     case 'set-newmode': UI.newMode=v; render(); break;
-    case 'online-create': if(!UI.busy) createOnline(UI.newMode); break;
+    case 'online-create': if(!UI.busy) createOnline(UI.newMode,UI.newIso); break;
     case 'open-online': if(ON.status==='on') enterOnline(el.dataset.code); break;
     case 'join-code': joinCode(); break;
     case 'lobby-mode': ON.db.doc('games/'+ON.code).update({mode:v}).catch(err=>toast(writeErr(err))); break;

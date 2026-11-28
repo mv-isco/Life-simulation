@@ -4,7 +4,7 @@
    ========================================================= */
 const LS_KEY='am78-local-v2', HALL_KEY='am78-hall';
 let LOCAL=lsGet(LS_KEY);
-const UI={screen:'home', ctx:'local', setup:{mode:'M',count:3}, create:null, createIdx:0, draft:null, passOk:null, chart:'nw', busy:false, specSeen:0, codeInput:'', newMode:'M'};
+const UI={screen:'home', ctx:'local', setup:{mode:'M',count:3,iso:false}, create:null, createIdx:0, draft:null, passOk:null, chart:'nw', busy:false, specSeen:0, codeInput:'', newMode:'M', newIso:false};
 const ON={status:'wait', db:null, user:null, uid:null, canWrite:false, list:[], listLoaded:false, listSlow:false, hall:[], code:null, game:undefined, players:{}, unsub:[], gLoaded:false, slow:false};
 const REACTS=[['lol','😂'],['facepalm','🤦'],['clap','👏'],['wow','😮']];
 
@@ -54,12 +54,12 @@ function enterOnline(code){
 }
 function leaveOnline(){ ON.unsub.forEach(u=>{ try{u();}catch(e){} }); ON.unsub=[]; ON.code=null; ON.game=undefined; ON.players={}; }
 function onOnline(){ if(UI.screen==='create') return; if(UI.screen!=='online') return; render(); }
-async function createOnline(mode){
+async function createOnline(mode,isolated){
   UI.busy=true; render();
   try{
     let code=genCode();
     for(let i=0;i<6;i++){ const s=await ON.db.doc('games/'+code).get(); if(!s.exists) break; code=genCode(); }
-    await ON.db.doc('games/'+code).set({code,mode,seed:(Math.random()*4294967296)>>>0,status:'lobby',order:[],host:ON.uid,createdAt:Date.now()});
+    await ON.db.doc('games/'+code).set({code,mode,isolated:!!isolated,seed:(Math.random()*4294967296)>>>0,status:'lobby',order:[],host:ON.uid,createdAt:Date.now()});
     UI.busy=false;
     enterOnline(code);
     startCreate('online');
@@ -96,7 +96,7 @@ function curGame(){
   if(UI.ctx==='local') return LOCAL&&LOCAL.status==='playing'?LOCAL:null;
   const g=ON.game; if(!g||g.status!=='playing'||!Array.isArray(g.order)) return null;
   if(!g.order.every(id=>ON.players[id])) return null;
-  return {seed:g.seed, mode:g.mode, order:g.order, players:ON.players, startedAt:g.startedAt||g.createdAt||0, code:g.code};
+  return {seed:g.seed, mode:g.mode, isolated:!!g.isolated, order:g.order, players:ON.players, startedAt:g.startedAt||g.createdAt||0, code:g.code};
 }
 function minePids(g){ if(UI.ctx==='local') return g.order; return g.order.filter(id=>ON.players[id]&&ON.players[id].owner===ON.uid); }
 function seenOf(g,mine){ if(UI.ctx==='local') return LOCAL.seen||0; if(!mine.length) return UI.specSeen; return Math.min(...mine.map(id=>+ON.players[id].seen||0)); }

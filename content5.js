@@ -1,6 +1,6 @@
 'use strict';
 /* 17 */ SLOTS.push({id:'loan', year:1999, m:'L', fact:["Все боятся «проблемы 2000»: вдруг в новогоднюю ночь компьютеры сойдут с ума?","Everyone fears the Y2K bug: what if computers go haywire on New Year's Eve?"], v:[{k:'loan',
-  prep:(p,G)=>{ const me=netWorth(p); let t=null; G.all.forEach(q=>{ if(q!==p && netWorth(q)<me*0.6 && (t===null || netWorth(q)<netWorth(t))) t=q; }); const amt=clamp(Math.round(Math.max(me,0)*0.12/100)*100,500,8000); return {ti:t?t.idx:-1, name:t?t.name:T('Джимми','Jimmy'), npc:!t, amt}; },
+  prep:(p,G)=>{ const me=netWorth(p); let t=null; if(!G.iso) G.all.forEach(q=>{ if(q!==p && netWorth(q)<me*0.6 && (t===null || netWorth(q)<netWorth(t))) t=q; }); const amt=clamp(Math.round(Math.max(me,0)*0.12/100)*100,500,8000); return {ti:t?t.idx:-1, name:t?t.name:T('Джимми','Jimmy'), npc:!t, amt}; },
   title:["Друг просит в долг","A friend needs a loan"],
   text:(p,G,v)=>T(`${v.npc?'Звонит твой школьный друг Джимми':'Звонит '+v.name}. У него серьёзные проблемы с деньгами, и он просит у тебя в долг ${usd(p,v.amt)}. На твоём счету ${usd(p,Math.max(0,p.cash))}.`,`${v.npc?'Your high school buddy Jimmy calls':v.name+' calls'}. He is in serious money trouble and asks to borrow ${usd(p,v.amt)}. You have ${usd(p,Math.max(0,p.cash))} in the bank.`),
   o:[

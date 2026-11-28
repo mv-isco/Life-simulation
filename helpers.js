@@ -99,27 +99,29 @@ function study(p){
   return cost?T(`Ты учился по вечерам и получил ${dn}.${extra}`,`You studied at night and earned ${dn}.${extra}`):T(`Армия оплатила учёбу, и ты получил ${dn}.${extra}`,`The Army paid for school and you earned ${dn}.${extra}`);
 }
 function friendNames(G,p){
-  const o=G.all.filter(q=>q!==p).map(q=>q.name);
+  /* в режиме «у каждого свой мир» другие игроки в жизни персонажа не появляются */
+  const o=G.iso?[]:G.all.filter(q=>q!==p).map(q=>q.name);
   if(!o.length) return {real:false, many:true, cap:T('Твои старые друзья Майк и Тони','Your old friends Mike and Tony'), list:T('Майк и Тони','Mike and Tony')};
   const list=o.length>4?T(`${o.slice(0,3).join(', ')} и ещё ${o.length-3}`,`${o.slice(0,3).join(', ')} and ${o.length-3} more`):joinNames(o);
   return {real:true, many:o.length>1, list, cap:o.length===1?T(`Твой друг ${o[0]}`,`Your friend ${o[0]}`):T(`Твои друзья ${list}`,`Your friends ${list}`)};
 }
 const sameVar=(G,i,k)=>G.scen[i] && G.scen[i].vk===k;
 /* общее дело: исход один на всех участников, шанс растёт с числом вложившихся */
-function shared(G,tag,vk,optA,optB){
-  const idx=G.all.map((q,i)=>i).filter(i=>sameVar(G,i,vk));
+function shared(G,tag,vk,optA,optB,p){
+  const idx=G.iso?[p.idx]:G.all.map((q,i)=>i).filter(i=>sameVar(G,i,vk));
   const A=idx.filter(i=>G.picks[i].c===optA), B=optB>=0?idx.filter(i=>G.picks[i].c===optB):[];
-  const real=G.n>1;
+  const real=G.n>1 && !G.iso;
   let pr=real?0.22+0.12*Math.min(A.length,4)+0.05*Math.min(B.length,4):0.42+(A.length?0.08:0);
   if(A.length){ const avg=A.reduce((s,i)=>{ const t=G.all[i].tal; return s+(t.int+t.cre+t.grit+t.cha)/4; },0)/A.length; pr+=(avg-2)*0.08; }
   if(real && !A.length) pr=0.12+0.05*Math.min(B.length,4);
   pr=clamp(pr,0.08,0.88);
-  return {ok:G.shared(tag)<pr, A, B};
+  return {ok:G.shared(G.iso?tag+':'+p.idx:tag)<pr, A, B};
 }
 /* конкурс: все участники соревнуются, можно подставить соперников или объединиться */
-function contest(G){
-  if(G._contest) return G._contest;
-  const idx=G.all.map((q,i)=>i).filter(i=>sameVar(G,i,'contest'));
+function contest(G,p){
+  const key=G.iso?p.idx:'all';
+  G._contest=G._contest||{}; if(G._contest[key]) return G._contest[key];
+  const idx=G.iso?[p.idx]:G.all.map((q,i)=>i).filter(i=>sameVar(G,i,'contest'));
   const base={}; idx.forEach(i=>{ const q=G.all[i], t=q.tal; base[i]=(t.int+t.cre+t.cha+t.grit)/4*10+q.st.car*0.3+rngFor(G.g.seed,'contest',G.round,i)()*25; });
   const sab=idx.filter(i=>G.picks[i].c===1);
   const caught=sab.filter(i=>rngFor(G.g.seed,'sab',G.round,i)()<0.35);
@@ -129,7 +131,7 @@ function contest(G){
   idx.forEach(i=>{ const c=G.picks[i].c; if((c===0||c===1) && !caught.includes(i)) entries.push({m:[i],s:score(i)}); });
   const team=idx.filter(i=>G.picks[i].c===2);
   if(team.length) entries.push({m:team, s:team.reduce((s,i)=>s+score(i),0)/team.length+10*(team.length-1), team:true});
-  entries.push({m:[], npc:true, s:35+rngFor(G.g.seed,'npc',G.round)()*25});
+  entries.push({m:[], npc:true, s:35+rngFor(G.g.seed,'npc',G.round,G.iso?p.idx:'')()*25});
   let win=entries[0]; entries.forEach(e=>{ if(e.s>win.s) win=e; });
-  return G._contest={win, caught, okSab, team};
+  return G._contest[key]={win, caught, okSab, team};
 }

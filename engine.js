@@ -108,7 +108,7 @@ function simulate(g){
   let R=slots.length, next=null;
   for(let r=0;r<slots.length;r++){
     const slot=slots[r];
-    const ctx={g,round:r,slot,slots,world,all:S,n};
+    const ctx={g,round:r,slot,slots,world,all:S,n,iso:!!g.isolated};
     const scen=S.map(p=>buildScenario(slot,p,ctx,r));
     if(!g.order.every(pid=>((g.players[pid].picks)||[]).length>r)){ R=r; next=scen; break; }
     const picks=g.order.map(pid=>{ const pk=g.players[pid].picks[r]||{}; return {...pk, c:clamp(Math.round(+pk.c)||0,0,3)}; });
