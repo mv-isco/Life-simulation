@@ -24,14 +24,21 @@
 
 ## Как играть
 
-Откройте `index.html` в браузере. Ничего устанавливать не нужно.
+Сайт игры: **https://mv-isco.github.io/Life-simulation/**. Можно и просто открыть `index.html` в браузере, ничего устанавливать не нужно.
 
-- Игроков: от 1 до 8, все на одном устройстве, телефон передаётся по кругу.
+Есть два способа играть:
+
+- **Компьютер — экран, телефоны — пульты.** На компьютере нажмите «Создать игру на этом экране»: появятся код и QR-код. Друзья открывают ссылку на своих телефонах (или сканируют QR-код), создают персонажей и выбирают варианты там, а компьютер после каждого хода показывает, кто что выбрал и чем это кончилось. Аккаунты не нужны: телефоны соединяются с компьютером напрямую (WebRTC через [PeerJS](https://peerjs.com/)). Надёжнее всего работает, когда все в одной Wi-Fi сети.
+- **На одном устройстве.** Телефон или ноутбук передаётся по кругу.
+
+Настройки партии:
+
+- Игроков: от 1 до 8.
 - Длина партии: короткая (12 ходов), средняя (20) или длинная (30).
 - Мир: общий, где жизни игроков пересекаются (общий бизнес, долги, конкурсы, работа у друга), или у каждого свой, без пересечений.
 - Языки: русский и английский, переключаются кнопкой RU/EN.
 
-Онлайн-режим (каждый играет со своего телефона) работает только в версии на claude.ai. Если открыть файл с диска или через GitHub, будет доступна игра на одном устройстве.
+Отдельно есть онлайн-режим в версии на claude.ai: там каждому игроку нужен свой аккаунт claude.ai.
 
 ## Что внутри
 
@@ -43,9 +50,10 @@
 | `content1.js` – `content7.js` | все ситуации и варианты по годам, на двух языках |
 | `engine.js` | ход жизни по годам, симуляция и финальные итоги |
 | `ui1.js`, `ui2.js` | интерфейс, онлайн-режим и запуск |
+| `party.js` | режим «компьютер — экран, телефоны — пульты»: связь между устройствами и их экраны |
 
 Вся партия считается заново из выборов игроков по общему случайному «зерну», поэтому при одних и тех же выборах результат одинаков на любом устройстве и на любом языке.
 
 ---
 
-**American Dream '78** is a browser game for 1–8 players. Each player lives the life of an American born in 1960 to a working-class family, from age 18 (1978) to 65 (2025), picking one of four choices each turn. At the end you see who got richest, happiest and healthiest, and who lived the best life. Open `index.html` in a browser; switch the language with the RU/EN button. Online play works only in the claude.ai version.
+**American Dream '78** is a browser game for 1–8 players. Each player lives the life of an American born in 1960 to a working-class family, from age 18 (1978) to 65 (2025), picking one of four choices each turn. At the end you see who got richest, happiest and healthiest, and who lived the best life. Play at https://mv-isco.github.io/Life-simulation/ or open `index.html` in a browser; switch the language with the RU/EN button. Host a game on a computer and everyone joins from their own phone with a code or QR code, no accounts needed (peer-to-peer via PeerJS; works best on the same Wi-Fi), or pass one device around.

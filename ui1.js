@@ -70,6 +70,7 @@ async function saveChar(){
   const c=UI.create; const num=UI.ctx==='local'?UI.createIdx+1:Object.keys(ON.players).length+1;
   const name=(c.name||'').trim().slice(0,20)||T(`Игрок ${num}`,`Player ${num}`);
   const data={name,city:c.city,tal:{...c.tal},bal:{...c.bal}};
+  if(UI.ctx==='party-phone'){ partySubmitChar(data); return; }
   if(UI.ctx==='local'){
     const pid='p'+(UI.createIdx+1);
     LOCAL.players[pid]={pid,...data,picks:[]}; LOCAL.order.push(pid); UI.createIdx++;
@@ -94,14 +95,16 @@ async function startOnline(){
 /* данные текущей партии в общем виде */
 function curGame(){
   if(UI.ctx==='local') return LOCAL&&LOCAL.status==='playing'?LOCAL:null;
+  if(UI.ctx==='party-host'||UI.ctx==='party-phone'){ const g=PARTY.game; return g&&g.status==='playing'&&Array.isArray(g.order)&&g.order.every(id=>g.players[id])?g:null; }
   const g=ON.game; if(!g||g.status!=='playing'||!Array.isArray(g.order)) return null;
   if(!g.order.every(id=>ON.players[id])) return null;
   return {seed:g.seed, mode:g.mode, isolated:!!g.isolated, order:g.order, players:ON.players, startedAt:g.startedAt||g.createdAt||0, code:g.code};
 }
-function minePids(g){ if(UI.ctx==='local') return g.order; return g.order.filter(id=>ON.players[id]&&ON.players[id].owner===ON.uid); }
-function seenOf(g,mine){ if(UI.ctx==='local') return LOCAL.seen||0; if(!mine.length) return UI.specSeen; return Math.min(...mine.map(id=>+ON.players[id].seen||0)); }
+function minePids(g){ if(UI.ctx==='local') return g.order; if(UI.ctx==='party-host') return []; if(UI.ctx==='party-phone') return g.order.includes(PARTY.myPid)?[PARTY.myPid]:[]; return g.order.filter(id=>ON.players[id]&&ON.players[id].owner===ON.uid); }
+function seenOf(g,mine){ if(UI.ctx==='local') return LOCAL.seen||0; if(UI.ctx==='party-host'||UI.ctx==='party-phone') return +g.seen||0; if(!mine.length) return UI.specSeen; return Math.min(...mine.map(id=>+ON.players[id].seen||0)); }
 
 async function doPick(pid,pick,R){
+  if(UI.ctx==='party-phone'){ partyPick(pid,pick,R); return; }
   if(UI.ctx==='local'){ const pl=LOCAL.players[pid]; if(pl.picks.length!==R) return; pl.picks.push(pick); saveLocal(); UI.draft=null; UI.passOk=null; render(); return; }
   const pl=ON.players[pid]; const picks=(pl.picks||[]).slice(); if(picks.length!==R) return; picks.push(pick);
   UI.busy=true; render();
@@ -111,6 +114,7 @@ async function doPick(pid,pick,R){
 async function doSeen(next){
   const g=curGame();
   if(g){ const sim=simulate(g); if(next>=sim.total) recordHall(g,sim); }
+  if(UI.ctx==='party-host'){ partyAdvance(next); return; }
   if(UI.ctx==='local'){ LOCAL.seen=next; saveLocal(); render(); return; }
   const mine=g?minePids(g):[];
   if(!mine.length){ UI.specSeen=next; render(); return; }
@@ -128,7 +132,7 @@ async function doReact(key,code){
 function recordHall(g,sim){
   const rs=results(sim.S); const mx=Math.max(...rs.map(x=>x.score));
   const rec={id:String(g.code||g.seed), at:g.startedAt||Date.now(), mode:g.mode, names:rs.map(x=>x.p.name), winners:rs.filter(x=>x.score===mx).map(x=>x.p.name), scores:rs.map(x=>Math.round(x.score))};
-  if(UI.ctx==='local'){ const h=lsGet(HALL_KEY)||[]; if(!h.some(e=>e.id===rec.id)){ h.unshift(rec); lsSet(HALL_KEY,h.slice(0,200)); } return; }
+  if(UI.ctx!=='online'){ const h=lsGet(HALL_KEY)||[]; if(!h.some(e=>e.id===rec.id)){ h.unshift(rec); lsSet(HALL_KEY,h.slice(0,200)); } return; }
   if(ON.db && ON.canWrite){ ON.db.doc('hall/'+safeId(rec.id)).set(rec).catch(()=>{}); }
 }
 function hallStats(){

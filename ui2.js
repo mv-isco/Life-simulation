@@ -28,10 +28,11 @@ function vHome(){
       <button class="btn${hasLocal?' ghost':''}" data-a="local-new">${T('Новая партия','New game')}</button>
     </div>
   </section>
-  <section class="block">
+  ${inArtifact()?`<section class="block">
     <h2 class="h2">${T('Онлайн: каждый со своего телефона','Online: everyone on their own phone')}</h2>
     ${onlineBlock(lastOnline)}
-  </section>
+    <p class="note">${T('Режим «компьютер — экран, телефоны — пульты» без аккаунтов работает на сайте игры:','The "computer screen, phone controllers" mode with no accounts works on the game website:')} <a href="${SITE}" target="_blank" rel="noopener">${SITE.replace(/^https:\/\//,'').replace(/\/$/,'')}</a></p>
+  </section>`:partyBlock()}
   ${hall.rows.length?`<section class="block">
     <h2 class="h2">${T('Зал славы','Hall of fame')}</h2>
     <p class="note">${T(`Сыграно партий: ${hall.games}. Победа — главный приз «Прожил лучшую жизнь».`,`Games played: ${hall.games}. A win means taking the "Lived the best life" prize.`)}</p>
@@ -111,9 +112,11 @@ function vCreate(){
   const c=UI.create; const tu=Object.values(c.tal).reduce((a,b)=>a+b,0), bu=Object.values(c.bal).reduce((a,b)=>a+b,0);
   const num=UI.ctx==='local'?UI.createIdx+1:null;
   const ok=tu===TAL_TOTAL && bu===BAL_TOTAL;
-  const ci=UI.ctx==='local'?UI.createIdx:Object.keys(ON.players).length;
+  const party=UI.ctx==='party-phone';
+  const ci=UI.ctx==='local'?UI.createIdx:party?(PARTY.game?Math.max(0,PARTY.game.joined.indexOf(PARTY.myPid)>=0?PARTY.game.joined.indexOf(PARTY.myPid):PARTY.game.joined.length):0):Object.keys(ON.players).length;
+  const code=party?PARTY.code:ON.code;
   return `${topbar()}${stripes()}
-  <div class="who">${dot(ci)}<span class="nm">${num?T(`Игрок ${num} из ${UI.setup.count}`,`Player ${num} of ${UI.setup.count}`):T('Твой персонаж','Your character')+(ON.code?' · '+esc(ON.code):'')}</span></div>
+  <div class="who">${dot(ci)}<span class="nm">${num?T(`Игрок ${num} из ${UI.setup.count}`,`Player ${num} of ${UI.setup.count}`):T('Твой персонаж','Your character')+(code?' · '+esc(code):'')}</span></div>
   <section class="block">
     <div class="field"><label class="label" for="cname">${T('Имя','Name')}</label><input class="input" id="cname" maxlength="20" autocomplete="off" placeholder="${T('Как тебя зовут?','What is your name?')}" value="${esc(c.name)}"></div>
   </section>
@@ -162,7 +165,7 @@ function eraHeader(year,age,r,total){
   return `<header class="era-h">${stripes()}<div class="era-row"><span class="era-year">${year}</span><span class="era-meta">${T('Возраст','Age')} <b>${age}</b><br>${T('Ход','Turn')} <b>${r+1}</b> ${T('из','of')} ${total}</span></div></header>`;
 }
 function chipsRow(g,sim){
-  return `<div class="chips">${g.order.map((pid,i)=>{ const done=((g.players[pid].picks)||[]).length>sim.R; return `<span class="chip">${dot(i)}${esc(g.players[pid].name)} <span class="st ${done?'done':''}">${done?T('готов','ready'):T('думает','thinking')}</span></span>`; }).join('')}</div>`;
+  return `<div class="chips">${g.order.map((pid,i)=>{ const done=((g.players[pid].picks)||[]).length>sim.R; const off=UI.ctx==='party-host'&&!done&&!PARTY.conns[pid.slice(1)]; return `<span class="chip">${dot(i)}${esc(g.players[pid].name)} <span class="st ${done?'done':''}">${done?T('готов','ready'):off?T('нет связи','offline'):T('думает','thinking')}</span></span>`; }).join('')}</div>`;
 }
 function lifeCard(p){
   return `<dl class="life">
@@ -183,7 +186,7 @@ function vPlay(){
   const mine=minePids(g);
   const seen=seenOf(g,mine);
   const total=sim.total;
-  if(seen<sim.R) return vReveal(g,sim,seen);
+  if(seen<sim.R) return UI.ctx==='party-phone'?vPhoneReveal(g,sim,seen):vReveal(g,sim,seen);
   if(sim.R>=total) return vFinal(g,sim);
   const need=mine.filter(pid=>((g.players[pid].picks)||[]).length===sim.R);
   const slot=sim.slots[sim.R];
@@ -213,7 +216,7 @@ function vPlay(){
   return `${topbar()}
   ${eraHeader(slot.year,slot.year-1960,sim.R,total)}
   ${sc.fact?`<p class="fact"><span class="label">${T('Тем временем в Америке','Meanwhile in America')}</span> ${esc(sc.fact)}</p>`:''}
-  ${UI.ctx==='online'&&g.order.length>1?chipsRow(g,sim):''}
+  ${(UI.ctx==='online'||UI.ctx==='party-phone')&&g.order.length>1?chipsRow(g,sim):''}
   <section class="block">
     <div class="who">${dot(i)}<span class="nm">${esc(p.name)}</span><span class="note">· ${esc(L(CITIES[p.city].n))}</span></div>
     ${fate}
@@ -233,15 +236,18 @@ function vWait(g,sim,mine){
   const slot=sim.slots[sim.R];
   const waiting=g.order.filter(pid=>((g.players[pid].picks)||[]).length<=sim.R).map(pid=>g.players[pid].name);
   const myI=mine.length?g.order.indexOf(mine[0]):-1;
+  const host=UI.ctx==='party-host';
   return `${topbar()}
   ${eraHeader(slot.year,slot.year-1960,sim.R,sim.total)}
+  ${host&&sim.next&&sim.next[0]&&sim.next[0].fact?`<p class="fact"><span class="label">${T('Тем временем в Америке','Meanwhile in America')}</span> ${esc(sim.next[0].fact)}</p>`:''}
   ${chipsRow(g,sim)}
   <section class="block wait">
     <span class="pulse" aria-hidden="true"></span>
-    <h2 class="h2">${mine.length?T('Твой выбор принят','Your choice is in'):T('Ты наблюдаешь за игрой','You are watching')}</h2>
+    <h2 class="h2">${host?T('Игроки выбирают на телефонах','Players are choosing on their phones'):mine.length?T('Твой выбор принят','Your choice is in'):T('Ты наблюдаешь за игрой','You are watching')}</h2>
     <p class="note">${T('Ждём','Waiting for')}: ${esc(joinNames(waiting))}. ${T('Как только все выберут, откроются ответы.','Once everyone picks, the answers are revealed.')}</p>
   </section>
-  ${myI>=0?`<section class="block"><div class="who">${dot(myI)}<span class="nm">${esc(sim.S[myI].name)}</span></div>${lifeCard(sim.S[myI])}</section>`:''}`;
+  ${myI>=0?`<section class="block"><div class="who">${dot(myI)}<span class="nm">${esc(sim.S[myI].name)}</span></div>${lifeCard(sim.S[myI])}</section>`:''}
+  ${host?`<section class="block"><span class="label">${T('Ситуации в этом году','This year\'s situations')}</span><div class="lobby-list">${g.order.map((pid,i)=>`<div class="lrow"><div class="who">${dot(i)}<b>${esc(g.players[pid].name)}</b></div><span class="note">${esc(sim.next[i].title)}</span></div>`).join('')}</div></section>`:''}`;
 }
 function reactRow(g,r,i,mine){
   if(UI.ctx!=='online') return '';
@@ -261,7 +267,7 @@ function vReveal(g,sim,r){
   ${eraHeader(slot.year,slot.year-1960,r,sim.total)}
   <h1 class="h2">${T(`Что выбрали в ${slot.year}-м`,`What everyone chose in ${slot.year}`)}</h1>
   ${rv.world.length?`<section class="news"><h3>${T('Новости','News')}${spanTo&&spanTo-slot.year>1?` ${slot.year+1}–${spanTo}`:''}</h3>${rv.world.map(w=>`<p><span class="y">${w.y}</span>${esc(w.t)}</p>`).join('')}</section>`:''}
-  <section class="block" style="gap:0">
+  <section class="block rv-list" style="gap:0">
     ${rv.players.map((x,i)=>`<article class="rv-p">
       <div class="who">${dot(i)}<span class="nm">${esc(g.players[g.order[i]].name)}</span><span class="note">· ${esc(x.title)}</span></div>
       ${x.bal?`<p class="balline">${T('Время','Time')}: ${SPHERES.map(s=>`${L(s.n)} ${x.bal.bal[s.k]}`).join(' · ')}${x.bal.tp?` · +1 ${esc(talName(x.bal.tp))}`:''}</p>`:''}
@@ -350,6 +356,10 @@ function render(){
   else if(UI.screen==='create') html=vCreate();
   else if(UI.screen==='play') html=vPlay();
   else if(UI.screen==='online') html=vOnline();
+  else if(UI.screen==='party-new') html=vPartyNew();
+  else if(UI.screen==='party-host') html=vPartyHost();
+  else if(UI.screen==='party-join') html=vPartyPhone();
+  app.dataset.host=UI.ctx==='party-host'?'1':'';
   const active=document.activeElement&&document.activeElement.id;
   app.innerHTML=html;
   if(active){ const el=document.getElementById(active); if(el&&el.tagName==='INPUT'){ el.focus(); try{ const n=el.value.length; el.setSelectionRange(n,n); }catch(e){} } }
@@ -362,9 +372,13 @@ function render(){
    ========================================================= */
 document.addEventListener('input',e=>{
   if(e.target.id==='cname' && UI.create) UI.create.name=e.target.value;
-  if(e.target.id==='codein') UI.codeInput=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
+  if(e.target.id==='codein'||e.target.id==='pcode') UI.codeInput=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);
 });
-document.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.id==='codein'){ e.preventDefault(); joinCode(); } });
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter' && e.target.id==='codein'){ e.preventDefault(); joinCode(); }
+  if(e.key==='Enter' && e.target.id==='pcode'){ e.preventDefault(); partyJoinCode(); }
+});
+function partyJoinCode(){ const c=(UI.codeInput||'').toUpperCase(); if(!/^[A-Z]{4}$/.test(c)){ toast(T('Код состоит из 4 букв.','The code is 4 letters.')); return; } partyJoin(c); }
 function joinCode(){ const c=UI.codeInput; if(c.length!==4){ toast(T('Код состоит из 4 букв.','The code is 4 letters.')); return; } if(ON.status!=='on'){ toast(T('Онлайн-режим недоступен.','Online mode is unavailable.')); return; } enterOnline(c); }
 function step(obj,k,d,total,max){ const used=Object.values(obj).reduce((x,y)=>x+y,0); const nv=obj[k]+d; if(nv<0||nv>max||(d>0&&used>=total)) return false; obj[k]=nv; return true; }
 document.addEventListener('click',e=>{
@@ -372,7 +386,16 @@ document.addEventListener('click',e=>{
   const a=el.dataset.a, v=el.dataset.v;
   switch(a){
     case 'lang': setLang(EN()?'ru':'en'); break;
-    case 'home': if(UI.ctx==='online') leaveOnline(); UI.screen='home'; UI.ctx='local'; UI.draft=null; UI.passOk=null; render(); break;
+    case 'home': if(UI.ctx==='online') leaveOnline(); if(PARTY.role) partyLeave(); UI.screen='home'; UI.ctx='local'; UI.draft=null; UI.passOk=null; UI.busy=false; UI.create=null; render(); break;
+    case 'party-new': UI.screen='party-new'; UI.ctx='local'; UI.newMode='M'; UI.newIso=false; render(); break;
+    case 'party-create': partyHostStart(UI.newMode,UI.newIso,null); break;
+    case 'party-resume': { const s=lsGet('am78-party-host'); if(s&&s.code&&s.game) partyHostStart(s.game.mode,s.game.isolated,s); break; }
+    case 'party-start': partyStartGame(); break;
+    case 'party-kick': partyKick(el.dataset.pid); break;
+    case 'party-mode': if(PARTY.game&&PARTY.game.status==='lobby'){ PARTY.game.mode=v; hostChanged(); } break;
+    case 'party-iso': if(PARTY.game&&PARTY.game.status==='lobby'){ PARTY.game.isolated=v==='1'; hostChanged(); } break;
+    case 'party-join-code': partyJoinCode(); break;
+    case 'party-edit': PARTY.edit=true; UI.create=null; render(); break;
     case 'local-new': UI.setup={mode:UI.setup.mode||'M',count:UI.setup.count||3,iso:!!UI.setup.iso}; UI.screen='local-setup'; UI.ctx='local'; render(); break;
     case 'set-iso': UI.setup.iso=v==='1'; render(); break;
     case 'set-newiso': UI.newIso=v==='1'; render(); break;
@@ -414,6 +437,8 @@ function start(data){
   }catch(e){}
   render();
   initOnline();
+  /* вход по ссылке из QR-кода: ?join=ABCD */
+  try{ const j=(new URLSearchParams(location.search).get('join')||'').toUpperCase(); if(/^[A-Z]{4}$/.test(j) && !inArtifact()) partyJoin(j); }catch(e){}
 }
 try{ window.claude?.hot?.snapshot?.(()=>({LOCAL, UI:{screen:UI.ctx==='local'?UI.screen:'home', ctx:'local', setup:UI.setup, create:UI.create, createIdx:UI.createIdx, chart:UI.chart, passOk:UI.passOk}})); }catch(e){}
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
